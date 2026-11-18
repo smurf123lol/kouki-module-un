@@ -42,7 +42,7 @@ dotnet build   kouki-module-un.slnx -p:KoukiEnableSherpa=true
 и компилируется `src/Kouki.Un/Sherpa/`. Без флага `Sherpa/**` исключается из компиляции,
 а `ISpeechTranscriber`/`ISpeechSynthesizer` остаются заглушками
 (`UnavailableSpeechTranscriber`, `UnavailableSpeechSynthesizer`) — ядро стартует,
-эндпоинты отвечают `503` с причиной.
+эндпоинты отвечают `503` с причиной (рабочий слух — stage `--with-sherpa`).
 
 Модели и голоса — это данные, в git их не кладём:
 
@@ -71,14 +71,39 @@ dotnet build   kouki-module-un.slnx -p:KoukiEnableSherpa=true
 
 ## Деплой
 
-Модуль ставится в stage и на сервер общими скриптами ядра:
-`tools/stage-modules.sh`, `deploy/deploy-all-modules.sh`. Манифест — `module.json`:
+Ядро хоста слух больше не содержит (T149 П2): `/api/transcribe` и `/api/speech`
+обслуживает только этот модуль. Манифест — `module.json`:
 `id = "un"`, `entryAssembly = "Kouki.Un.dll"`, `entryType = "Kouki.Un.UnModule"`.
 
-⚠️ **Ядро хоста пока содержит `Kouki.Un`** (П1 переноса): пока ядро не вычищено (П2,
-task-100), у хоста и модуля пересекаются типы `ISpeechTranscriber`/`ISpeechSynthesizer`.
-Поэтому в stage кладётся только модуль, а включение модуля `un` в хосте — после П2;
-до этого `/api/transcribe` и `/api/speech` обслуживает ядро.
+Порядок (Linux/сервер, из чекаута ядра Kouki):
+
+```bash
+# 1. stage модулей. Без --with-sherpa — быстрая сборка с 503-заглушкой слуха;
+#    рабочий слух требует sherpa-onnx и моделей.
+bash tools/stage-modules.sh --with-sherpa        # или: KOUKI_SHERPA=1 bash tools/stage-modules.sh
+
+# 2. разложить stage в каталог модулей (по умолчанию /opt/kouki/modules)
+sudo bash deploy/deploy-all-modules.sh --with-sherpa
+#    либо один модуль: sudo bash deploy/deploy-module.sh un 0.1.0 <stage>/un/0.1.0
+
+# 3. включить модуль в хосте и перезапустить сервис
+#    /etc/kouki/kouki.env:
+#    Kouki__EnabledModules=tasks,reminders,questions,journal,dashboard,obsidian,telemetry,un
+sudo systemctl restart kouki
+```
+
+- **Рабочий слух — только с `--with-sherpa`** (эквивалент `KOUKI_SHERPA=1`): флаг
+  пробрасывает `-p:KoukiEnableSherpa=true` в `dotnet publish` этого модуля. Без него
+  stage собирается за секунды, модуль грузится, но `/api/transcribe` и `/api/speech`
+  отвечают `503` с причиной «сборка без пакета sherpa-onnx» — это ожидаемое состояние
+  для стенда без движка.
+- Модели распознавания/голоса (см. «Сборка») кладутся на сервер отдельно; без каталога
+  модели модуль тоже отдаёт `503` с причиной, но из `UnLifecycle` видно, чего не хватает.
+- `deploy/smoke.sh` такой `503` от `/api/speech` (известная причина) считает **warn**,
+  а не провалом деплоя; `401`/`500`/битое тело — провал.
+- Модуль монтирует свои эндпоинты через `IKoukiWebModule.MapEndpoints`; `/api/*` закрыт
+  хостовым токеном.
+
 
 ## Тесты
 
