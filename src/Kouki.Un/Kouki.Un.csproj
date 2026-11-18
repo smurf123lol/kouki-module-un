@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>Kouki.Un</AssemblyName>
+    <RootNamespace>Kouki.Un</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- sherpa-onnx подключается только явно: без него модуль собирается на заглушках. -->
+  <ItemGroup Condition="'$(KoukiEnableSherpa)' == 'true'">
+    <PackageReference Include="org.k2fsa.sherpa.onnx" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(KoukiEnableSherpa)' != 'true'">
+    <Compile Remove="Sherpa\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(KoukiRoot)/Shimi/Shimi.csproj" />
+    <ProjectReference Include="$(KoukiRoot)/Kouki.Kagedama.Contracts/Kouki.Kagedama.Contracts.csproj" />
+    <ProjectReference Include="$(KoukiRoot)/Kouki.PluginHost/Kouki.PluginHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\module.json" Link="module.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

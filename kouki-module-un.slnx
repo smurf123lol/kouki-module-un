@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Kouki.Un/Kouki.Un.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kouki.Un.Tests/Kouki.Un.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Kouki.SpeechLab/Kouki.SpeechLab.csproj" />
+  </Folder>
+</Solution>

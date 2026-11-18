@@ -1,0 +1,21 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Корень ядра: модуль ссылается только на его проекты, ничего в ядре не меняя. -->
+    <KoukiRoot Condition="'$(KoukiRoot)' == ''">$(MSBuildThisFileDirectory)../../Kouki</KoukiRoot>
+    <!-- Тот же переключатель, что у ядра: sherpa-onnx подключается явно. -->
+    <KoukiEnableSherpa Condition="'$(KoukiEnableSherpa)' == ''">false</KoukiEnableSherpa>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(KoukiEnableSherpa)' == 'true'">
+    <DefineConstants>$(DefineConstants);KOUKI_SHERPA</DefineConstants>
+  </PropertyGroup>
+
+</Project>
