@@ -10,7 +10,7 @@ namespace Kouki.Un;
 /// Хост спрашивает <see cref="IsConfigured"/> до того, как звать синтез:
 /// поэтому заглушка не бросает в конструкторе, а объясняет причину.
 /// </remarks>
-public sealed class UnavailableSpeechSynthesizer : ISpeechSynthesizer
+public sealed class UnavailableSpeechSynthesizer : ISpeechSynthesizer, ISpeechAvailability
 {
     /// <summary>Причина, по которой синтез недоступен.</summary>
     public const string Reason =
@@ -31,6 +31,9 @@ public sealed class UnavailableSpeechSynthesizer : ISpeechSynthesizer
 
     /// <inheritdoc />
     public bool IsConfigured => false;
+
+    /// <inheritdoc />
+    public bool IsSpeechAvailable => false;
 
     /// <inheritdoc />
     public string? UnavailableReason => _reason;

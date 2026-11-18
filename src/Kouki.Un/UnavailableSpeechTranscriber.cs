@@ -7,10 +7,16 @@ namespace Kouki.Un;
 /// Пакет <c>sherpa-onnx</c> подключается на этапе M4, после чего реализация
 /// заменяется на <c>SherpaSpeechTranscriber</c> без изменения контракта.
 /// </summary>
-public sealed class UnavailableSpeechTranscriber : ISpeechTranscriber
+public sealed class UnavailableSpeechTranscriber : ISpeechTranscriber, ISpeechAvailability
 {
     /// <summary>Текст причины, почему слуха нет.</summary>
     public const string Reason = "Распознавание речи ещё не подключено: пакет sherpa-onnx добавляется на этапе M4.";
+
+    /// <inheritdoc />
+    public bool IsSpeechAvailable => false;
+
+    /// <inheritdoc />
+    public string UnavailableReason => Reason;
 
     /// <inheritdoc />
     public Task<TranscriptionResult> TranscribeAsync(Stream audio, AudioFormat format, CancellationToken cancellationToken = default)
