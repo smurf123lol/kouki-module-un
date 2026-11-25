@@ -7,12 +7,15 @@
   </PropertyGroup>
 
   <!-- sherpa-onnx подключается только явно: без него модуль собирается на заглушках. -->
+  <!-- При sherpa-onnx нативный libonnxruntime.so приходит из sherpa (VERS_1.28.2), поэтому управляемый API берём через Managed. -->
   <ItemGroup Condition="'$(KoukiEnableSherpa)' == 'true'">
     <PackageReference Include="org.k2fsa.sherpa.onnx" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(KoukiEnableSherpa)' != 'true'">
     <Compile Remove="Sherpa\**\*.cs" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,11 +25,24 @@
   <ItemGroup>
     <ProjectReference Include="$(KoukiRoot)/Shimi/Shimi.csproj" />
     <ProjectReference Include="$(KoukiRoot)/Kouki.Kagedama.Contracts/Kouki.Kagedama.Contracts.csproj" />
+    <ProjectReference Include="$(KoukiRoot)/Kouki.Mugura/Kouki.Mugura.csproj" />
+    <ProjectReference Include="$(KoukiRoot)/Kouki.Yasabi/Kouki.Yasabi.csproj" />
     <ProjectReference Include="$(KoukiRoot)/Kouki.PluginHost/Kouki.PluginHost.csproj" />
+    <ProjectReference Include="$(KoukiRoot)/Kouki.Kagedama.Transport/Kouki.Kagedama.Transport.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="..\..\module.json" Link="module.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- Предпочитаем нативный libonnxruntime из sherpa-onnx (VERS_1.28.2), чтобы транзитивный
+       Microsoft.ML.OnnxRuntime из Kouki.Yasabi не перезаписывал его старой версией 1.20.1. -->
+  <Target Name="PreferSherpaOnnxNativeLibrary" AfterTargets="ComputeFilesToPublish" Condition="'$(KoukiEnableSherpa)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').ToLowerInvariant().Contains('microsoft.ml.onnxruntime')) and $([System.String]::Copy('%(ResolvedFileToPublish.FullPath)').ToLowerInvariant().Contains('runtimes'))" />
+      <_SherpaLinuxOnnx Include="$(NuGetPackageRoot)org.k2fsa.sherpa.onnx.runtime.linux-x64/1.13.8/runtimes/linux-x64/native/libonnxruntime.so" Condition="Exists('$(NuGetPackageRoot)org.k2fsa.sherpa.onnx.runtime.linux-x64/1.13.8/runtimes/linux-x64/native/libonnxruntime.so')" />
+      <ResolvedFileToPublish Include="@(_SherpaLinuxOnnx)" RelativePath="runtimes/linux-x64/native/libonnxruntime.so" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 
 </Project>

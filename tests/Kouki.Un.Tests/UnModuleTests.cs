@@ -22,8 +22,10 @@ public sealed class UnModuleTests
         Assert.Equal(KoukiModuleContract.Version, module.ApiVersion);
         Assert.Equal("Kouki.Un.UnModule", module.GetType().FullName);
         Assert.Equal("Kouki.Un", module.GetType().Assembly.GetName().Name);
-        Assert.Empty(module.CommandAssemblies);
-        Assert.Empty(module.McpTools);
+        Assert.Single(module.CommandAssemblies);
+        ModuleToolDescriptor addTaskTool = Assert.Single(module.McpTools);
+        Assert.Equal("kouki_add_task", addTaskTool.Name);
+        Assert.Equal("intake", addTaskTool.Command);
         Assert.IsAssignableFrom<IKoukiWebModule>(module);
     }
 
@@ -39,8 +41,8 @@ public sealed class UnModuleTests
         Assert.IsType<UnavailableSpeechTranscriber>(provider.GetRequiredService<ISpeechTranscriber>());
         Assert.IsType<UnavailableSpeechSynthesizer>(provider.GetRequiredService<ISpeechSynthesizer>());
 
-        IModuleLifecycle lifecycle = Assert.Single(provider.GetServices<IModuleLifecycle>());
-        Assert.IsType<UnLifecycle>(lifecycle);
+        Assert.Contains(services, d => d.ServiceType == typeof(IModuleLifecycle) && d.ImplementationType == typeof(UnLifecycle));
+        Assert.Contains(services, d => d.ServiceType == typeof(IModuleLifecycle) && d.ImplementationType == typeof(AudioRetentionService));
         Assert.NotNull(provider.GetRequiredService<SpeechOptions>());
         Assert.NotNull(provider.GetRequiredService<SpeechRegistration.Result>());
     }
@@ -51,10 +53,11 @@ public sealed class UnModuleTests
         var services = new ServiceCollection();
         var sink = new ListLoggerProvider();
         services.AddLogging(builder => builder.AddProvider(sink));
+        services.AddSingleton<Kouki.Kagedama.Contracts.Modules.IModuleHostSettings>(new FakeModuleHostSettings());
         new UnModule().ConfigureServices(services);
 
         using ServiceProvider provider = services.BuildServiceProvider();
-        IModuleLifecycle lifecycle = provider.GetRequiredService<IModuleLifecycle>();
+        UnLifecycle lifecycle = provider.GetServices<IModuleLifecycle>().OfType<UnLifecycle>().Single();
 
         await lifecycle.StartAsync(CancellationToken.None);
         await lifecycle.StartAsync(CancellationToken.None);
